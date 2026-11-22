@@ -1,0 +1,97 @@
+---
+title: "01 | Data preparation: school-year survey exports"
+output: html_document
+---
+
+All data are **synthetic**. This reconstructs the original import, first-two-row removal, response filtering, recoding, and `bind_rows()` workflow. Sites A–C are invented; cohorts are independent, not a panel. Survey questions vary by year: AI questions appear only in the fictional 2023 files.
+
+```{r}
+library(dplyr)
+
+#set directory
+#setwd("~/Documents/ai-student-behavior/")
+#getwd()
+
+# Import separate survey exports, similar to my original workflow.
+a13 <- read.csv("data/school_year_exports/Site_A_2013.csv")
+a19 <- read.csv("data/school_year_exports/Site_A_2019.csv")
+a23 <- read.csv("data/school_year_exports/Site_A_2023.csv")
+b13 <- read.csv("data/school_year_exports/Site_B_2013.csv")
+b19 <- read.csv("data/school_year_exports/Site_B_2019.csv")
+b23 <- read.csv("data/school_year_exports/Site_B_2023.csv")
+c13 <- read.csv("data/school_year_exports/Site_C_2013.csv")
+c19 <- read.csv("data/school_year_exports/Site_C_2019.csv")
+c23 <- read.csv("data/school_year_exports/Site_C_2023.csv")
+
+# Qualtrics-style exports included two non-response rows.
+a13 <- a13 %>% slice(-1:-2) %>% mutate(school="Site_A", year=2013)
+a19 <- a19 %>% slice(-1:-2) %>% mutate(school="Site_A", year=2019)
+a23 <- a23 %>% slice(-1:-2) %>% mutate(school="Site_A", year=2023)
+b13 <- b13 %>% slice(-1:-2) %>% mutate(school="Site_B", year=2013)
+b19 <- b19 %>% slice(-1:-2) %>% mutate(school="Site_B", year=2019)
+b23 <- b23 %>% slice(-1:-2) %>% mutate(school="Site_B", year=2023)
+c13 <- c13 %>% slice(-1:-2) %>% mutate(school="Site_C", year=2013)
+c19 <- c19 %>% slice(-1:-2) %>% mutate(school="Site_C", year=2019)
+c23 <- c23 %>% slice(-1:-2) %>% mutate(school="Site_C", year=2023)
+
+combined_df <- bind_rows(a13,a19,a23,b13,b19,b23,c13,c19,c23)
+
+# Keep valid response categories for the focal cheating item.
+# Unlike the two metadata rows, these are student-response exclusions.
+combined_df <- combined_df %>%
+  filter(cheat39 %in% c("1","2","3","4"))
+
+# Survey-export columns are imported as text when metadata rows are present.
+# Convert response variables after dropping metadata/invalid rows.
+response_cols <- setdiff(names(combined_df), c("StartDate","school","year"))
+combined_df[response_cols] <- lapply(combined_df[response_cols], as.numeric)
+
+combined_df <- combined_df %>%
+  mutate(
+    tch24_r = ifelse(tch24 == 1, 5, 6 - tch24)
+  )
+
+combined_df <- combined_df %>%
+  mutate(cheat39bin = ifelse(cheat39==1, 0, 1),
+         cheathwkbin = ifelse(cheathwk==1, 0, 1),
+         mean_values_cht = rowMeans(select(., cheat33,cheat34,cheat35,cheat36,cheat37,
+                                            cheat39,cheat40,cheat41,cheat42,cheat44,cheat45,cheathwk)),
+         mean_values_tchsup = rowMeans(select(., tch21,tch22,tch23,tch26,tch27,tch28,tch29,tch24_r)),
+         mean_values_wor = rowMeans(select(., worry77,worry78,worry79,worry80,worry82,worry84,worry85)),
+         mean_values_phth = rowSums(select(., phth131b,phth131c,phth131d,phth131e,phth131f,phth131g,phth131h)),
+         beh_mn = rowMeans(select(., eng71,eng72,eng73,engn1)),
+         aff_mn = rowMeans(select(., eng74,engn2,engn3)),
+         cog_mn = rowMeans(select(., engn4,engn5,engn6,engn7)))
+
+sapply(
+  combined_df %>% select(tch21, tch22, tch23, tch24, tch26, tch27, tch28, tch29),
+  class
+)
+
+# AI-use and acceptability questions were administered only in the later fictional files.
+combined_df <- combined_df %>%
+  mutate(
+    across(
+      TasksAI_1:TasksAI_6,
+      ~ if_else(. == 1, 0, 1),
+      .names = "{.col}_bin"
+    ),
+    across(
+      AllowAI_1:AllowAI_6,
+      ~ if_else(. == 1, 0, 1),
+      .names = "{.col}_bin"
+    )
+  )
+
+table(combined_df$school, combined_df$year)
+summary(combined_df$mean_values_cht)
+```
+
+```{r}
+# Create an analysis-ready synthetic file for the other notebooks.
+# Run this notebook first; do not upload real student survey data.
+write.csv(combined_df, "data/synthetic_combined_clean.csv", row.names=FALSE)
+```
+
+#Notes
+In this analysis, I calculated a teacher-support measure using eight survey questions. One question (tch24) needed to be reverse-coded so that higher scores consistently represented greater teacher support. Reverse-code tch24 to create tch24_r. Calculate the average teacher-support score using all eight questions, including the reverse-coded variable.

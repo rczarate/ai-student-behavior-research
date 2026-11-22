@@ -1,0 +1,91 @@
+---
+title: "03 | AI use and academic integrity: regression models"
+output: html_document
+---
+
+Run `01_Data_Preparation.Rmd` first. This notebook retains the original **modeling questions and familiar R style**, but presents a small selection of interpretable specifications rather than every exploratory variation. Coefficients and significance are entirely synthetic, not original findings.
+
+###
+Use regression models to examine relationships between students' academic behaviors, engagement, teacher support, academic worry, and AI use. The analyses focus on 2023 survey responses and use synthetic data to demonstrate selected modeling approaches from the original research.
+
+```{r}
+library(dplyr)
+students <- read.csv("data/synthetic_combined_clean.csv")
+m.df <- students %>% filter(year==2023)
+m.df$school <- factor(m.df$school)
+# Treat categorical demographic codes as nominal rather than continuous.
+m.df$gender16 <- factor(m.df$gender16)
+m.df$eth159 <- factor(m.df$eth159)
+```
+
+## 1. Cheating composite: basic and adjusted models
+# Linear regression models examine how student engagement, academic worry, teacher support, and other factors relate to reported cheating frequency.
+
+# Three models are compared:
+# Basic model: Examines behavioral engagement and academic worry, controlling for school.
+# Adjusted model: Adds other dimensions of engagement, teacher support, physical symptoms, and homework-related factors.
+# AI acceptability model: Examines whether students' perceptions of acceptable AI use are associated with cheating frequency, accounting for engagement, worry, and school.
+```{r}
+# Outcome is the mean of the 12 cheating-frequency items, as in the original code.
+model_basic <- lm(mean_values_cht ~ beh_mn + mean_values_wor + school,data=m.df)
+summary(model_basic)
+
+model_adjusted <- lm(mean_values_cht ~ beh_mn + aff_mn + cog_mn +
+                       mean_values_tchsup + mean_values_wor + mean_values_phth +
+                       hwkweek1 + hwkbusy + school,data=m.df)
+summary(model_adjusted)
+
+# Original code also examined whether attitudes toward AI were associated with cheating.
+model_allow <- lm(mean_values_cht ~ AllowAI_1_bin + AllowAI_2_bin +
+                    AllowAI_3_bin + AllowAI_4_bin + AllowAI_5_bin + AllowAI_6_bin +
+                    beh_mn + mean_values_wor + school,data=m.df)
+summary(model_allow)
+```
+
+## 2. Binary AI task outcomes: logistic models
+# Logistic regression models examine factors associated with whether students report using AI for specific academic tasks. These models include students' perceptions of acceptable AI use, engagement, academic worry, and other school-related factors. Logistic regression is used because the outcomes are binary (0 or 1). Odds ratios help interpret the associations.
+```{r}
+# Original exploratory scripts used glm() without family in some places;
+# specify binomial for binary outcomes here.
+model_task1 <- glm(TasksAI_1_bin ~ AllowAI_1_bin + beh_mn + mean_values_wor +
+                     mean_values_tchsup + hwkweek1 + school,
+                   family=binomial,data=m.df)
+summary(model_task1)
+exp(coef(model_task1))  # Odds ratios
+
+model_task3 <- glm(TasksAI_3_bin ~ AllowAI_3_bin + beh_mn + mean_values_wor +
+                     mean_values_phth + hwkbusy + school,
+                   family=binomial,data=m.df)
+summary(model_task3)
+```
+
+## 3. Sensitivity: add demographic controls
+# This section adds gender and ethnicity variables to the first AI-use logistic regression model. The goal is to examine whether the relationships observed in the initial model remain similar after accounting for additional student characteristics.
+```{r}
+model_task1_demographics <- glm(TasksAI_1_bin ~ AllowAI_1_bin + beh_mn +
+                                  mean_values_wor + mean_values_tchsup +
+                                  hwkweek1 + school + gender16 + eth159,
+                                family=binomial,data=m.df)
+summary(model_task1_demographics)
+```
+
+## 4. Exploratory school-level model
+# The original analysis also explored multilevel modeling to account for differences between schools. This section preserves an example of that approach using a random school intercept. Because the synthetic dataset includes only three schools, the model is included as an illustration rather than a reliable school-level analysis.
+```{r}
+# Original script tried lmer(... + (1 | school)).
+# Only three fictional schools are included here: a random-intercept variance is unreliable with so few groups. This is illustrative, NOT a preferred model.
+
+library(lme4)
+model_school <- lmer(mean_values_cht ~ beh_mn + mean_values_wor + (1 | school), data=m.df)
+ summary(model_school)
+ isSingular(model_school)
+ 
+#Behavioral engagement (-0.111): Students who are more engaged in school tend to report less cheating.
+#Academic worry (+0.258): Students who worry more about academics tend to report more cheating.
+#School differences: Very little variation in cheating is attributed to differences between schools (about 0.9% of the remaining variance).
+#Sample: 429 students across 3 schools.
+#isSingular = FALSE: R did not detect a singular fit. The model estimated some variation between schools.
+ 
+ #In this synthetic dataset, higher academic worry is associated with more cheating, while greater behavioral engagement is associated with less cheating, even after accounting for school differences. Because there are only three schools, the school-level estimates should be interpreted cautiously.
+
+```

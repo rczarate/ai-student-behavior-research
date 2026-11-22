@@ -1,0 +1,71 @@
+---
+title: "02 | Historical comparisons and survey measures"
+output: html_document
+---
+
+Run `01_Data_Preparation.Rmd` first. This notebook reconstructs **selected** tests and scale calculations from the original exploratory scripts. All numerical results are fictional.
+
+###
+This notebook demonstrates selected statistical analyses from my research on student academic integrity and AI use. Building on the data preparation in 01_Data_Preparation.Rmd, I examine differences in reported cheating behaviors across survey years and schools, assess the internal consistency of composite survey measures, and explore relationships between students' AI use and their perceptions of acceptable AI use.
+
+The analyses use synthetic data and represent a subset of the methods and variables included in the original research. All numerical results are illustrative and should not be interpreted as findings from the original study.
+
+```{r}
+library(dplyr)
+library(psych)
+library(ggplot2)
+students <- read.csv("data/synthetic_combined_clean.csv")
+```
+
+## 1. Compare cheating responses across years and schools
+# Examines whether reported cheating behaviors differ across survey years and schools. Use chi-square tests to assess associations between categorical variables and Fisher's exact test as an additional comparison. Calculate descriptive percentages to summarize reported cheating behaviors by school and year. These comparisons involve diff. groups of students surveyed at different points in time (no tracking the same students longitudinally).
+```{r}
+# Same school, different years: independent cross-sections.
+cas_years <- students %>% filter(school=="Site_A", year %in% c(2019,2023))
+cheat_table <- table(cas_years$year,cas_years$cheat39bin)
+cheat_table
+chisq.test(cheat_table)
+fisher.test(cheat_table)
+
+homework_table <- table(cas_years$year,cas_years$cheathwkbin)
+chisq.test(homework_table)
+
+# Same year, different schools.
+school_table <- table(students$school[students$year==2023],
+                      students$cheat39bin[students$year==2023])
+chisq.test(school_table)
+
+# Descriptive prevalence, not a claim about real changes.
+students %>% group_by(school,year) %>%
+  summarise(n=n(), percent_cheat39=100*mean(cheat39bin), .groups="drop")
+```
+
+## 2. Composite scores and reliability
+# Examines composite measures representing cheating behaviors, teacher support, academic worry, and student engagement. The composite scores were constructed during data prep. by combining responses across related survey items. Use Cronbach's alpha to assess the internal consistency of selected measures, including teacher support, academic worry, and behavioral engagement. These analyses help evaluate how consistently the survey items function together before interpreting their combined scores.
+```{r}
+# Reverse coding and composites were calculated in notebook 01.
+summary(students[,c("mean_values_cht","mean_values_tchsup","mean_values_wor",
+                    "beh_mn","aff_mn","cog_mn")])
+
+teacher_items <- c("tch21","tch22","tch23","tch26","tch27","tch28","tch29","tch24_r")
+worry_items <- c("worry77","worry78","worry79","worry80","worry82","worry84","worry85")
+behavior_items <- c("eng71","eng72","eng73","engn1")
+
+psych::alpha(students[,teacher_items])$total
+psych::alpha(students[,worry_items])$total
+psych::alpha(students[,behavior_items])$total
+```
+
+## 3. AI behavior and perceived acceptability (2023 only)
+#Explores the relationship between students' reported AI use for academic tasks and their perceptions of whether those uses are acceptable. Use Spearman's rank correlation to examine associations between selected ordinal survey items. Visualize the distribution of responses to an AI-use question across schools. The analysis is restricted to 2023 because the AI-related survey items were not available in the earlier synthetic survey years.
+```{r}
+ai_2023 <- students %>% filter(year==2023)
+# The original script used Spearman rank correlations for ordinal items.
+cor.test(ai_2023$TasksAI_1,ai_2023$AllowAI_1,method="spearman",exact=FALSE)
+cor.test(ai_2023$TasksAI_3,ai_2023$AllowAI_3,method="spearman",exact=FALSE)
+
+# Show the ordinal response distribution without treating it as continuous.
+ggplot(ai_2023,aes(x=factor(TasksAI_1),fill=school)) +
+  geom_bar(position="dodge") +
+  labs(x="AI task 1 response",y="Count",title="Synthetic 2023 responses")
+```
