@@ -5,11 +5,14 @@ output: html_document
 
 Run `01_Data_Preparation.Rmd` first. This notebook retains the original **modeling questions and familiar R style**, but presents a small selection of interpretable specifications rather than every exploratory variation. Coefficients and significance are entirely synthetic, not original findings.
 
-###
+## Overview
 Use regression models to examine relationships between students' academic behaviors, engagement, teacher support, academic worry, and AI use. The analyses focus on 2023 survey responses and use synthetic data to demonstrate selected modeling approaches from the original research.
 
 ```{r}
 library(dplyr)
+library(lme4)
+library(broom)
+
 students <- read.csv("data/synthetic_combined_clean.csv")
 m.df <- students %>% filter(year==2023)
 m.df$school <- factor(m.df$school)
@@ -75,11 +78,16 @@ summary(model_task1_demographics)
 # Original script tried lmer(... + (1 | school)).
 # Only three fictional schools are included here: a random-intercept variance is unreliable with so few groups. This is illustrative, NOT a preferred model.
 
-library(lme4)
-model_school <- lmer(mean_values_cht ~ beh_mn + mean_values_wor + (1 | school), data=m.df)
- summary(model_school)
- isSingular(model_school)
- 
+
+# Multilevel model with a random intercept for school
+model_school <- lmer(
+  mean_values_cht ~ beh_mn + mean_values_wor + (1 | school),
+  data = m.df
+)
+
+summary(model_school)
+isSingular(model_school)
+
 #Behavioral engagement (-0.111): Students who are more engaged in school tend to report less cheating.
 #Academic worry (+0.258): Students who worry more about academics tend to report more cheating.
 #School differences: Very little variation in cheating is attributed to differences between schools (about 0.9% of the remaining variance).
@@ -87,5 +95,29 @@ model_school <- lmer(mean_values_cht ~ beh_mn + mean_values_wor + (1 | school), 
 #isSingular = FALSE: R did not detect a singular fit. The model estimated some variation between schools.
  
  #In this synthetic dataset, higher academic worry is associated with more cheating, while greater behavioral engagement is associated with less cheating, even after accounting for school differences. Because there are only three schools, the school-level estimates should be interpreted cautiously.
+```
+
+## 5. All six AI task outcomes: comparable model specifications
+# The same specification is fitted to each of the six synthetic AI-use outcomes. Results are demonstrations of modeling workflow, not estimates from the original research.
+```{r}
+
+# Fit logistic regression models for all six AI-use tasks
+all_task_models <- lapply(1:6, function(i) {
+  outcome <- paste0("TasksAI_", i, "_bin")
+  attitude <- paste0("AllowAI_", i, "_bin")
+  model_formula <- as.formula(paste(
+    outcome, "~", attitude,
+    "+ beh_mn + mean_values_wor + mean_values_tchsup + hwkweek1 + school"
+  ))
+
+  glm(model_formula, data = m.df, family = binomial)
+})
+
+names(all_task_models) <- paste0("Task_", 1:6)
+
+# View regression results for each task
+lapply(all_task_models, summary)
 
 ```
+
+##Across six logistic regression models, academic worry was positively associated with AI use in five tasks, behavioral engagement in four, and perceived AI acceptability in two (p < 0.05). These exploratory results illustrate associations across tasks using synthetic data; statistical significance was not adjusted for multiple comparisons.
