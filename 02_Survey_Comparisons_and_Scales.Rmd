@@ -5,7 +5,7 @@ output: html_document
 
 Run `01_Data_Preparation.Rmd` first. This notebook reconstructs **selected** tests and scale calculations from the original exploratory scripts. All numerical results are fictional.
 
-###
+## Overview
 This notebook demonstrates selected statistical analyses from my research on student academic integrity and AI use. Building on the data preparation in 01_Data_Preparation.Rmd, I examine differences in reported cheating behaviors across survey years and schools, assess the internal consistency of composite survey measures, and explore relationships between students' AI use and their perceptions of acceptable AI use.
 
 The analyses use synthetic data and represent a subset of the methods and variables included in the original research. All numerical results are illustrative and should not be interpreted as findings from the original study.
@@ -69,3 +69,35 @@ ggplot(ai_2023,aes(x=factor(TasksAI_1),fill=school)) +
   geom_bar(position="dodge") +
   labs(x="AI task 1 response",y="Count",title="Synthetic 2023 responses")
 ```
+
+## 4. Exploratory distributions and relationships
+# Explore distributions and potential overlap among constructs before selecting predictors. These comparisons are descriptive and should not be interpreted causally.
+```{r}
+par(mfrow=c(2,2))
+hist(students$mean_values_cht, main="Cheating composite", xlab="Mean response")
+hist(students$mean_values_wor, main="Worry composite", xlab="Mean response")
+plot(students$beh_mn, students$mean_values_cht, pch=16, cex=.45,
+     xlab="Behavioral engagement", ylab="Cheating composite")
+boxplot(mean_values_cht ~ school, data=students, main="Cheating by school")
+par(mfrow=c(1,1))
+
+scale_vars <- c("mean_values_cht","mean_values_tchsup","mean_values_wor",
+                "beh_mn","aff_mn","cog_mn","mean_values_phth")
+round(cor(students[scale_vars], use="pairwise.complete.obs"),2)
+```
+
+## Exploratory factor analysis of engagement items
+
+The original scripts explored factor-based representations of student measures. This demonstration examines the synthetic engagement items, without claiming to reproduce the original factor solution.
+
+```{r}
+engagement_items <- c("eng71","eng72","eng73","engn1","eng74",
+                      "engn2","engn3","engn4","engn5","engn6","engn7")
+eng_data <- students[engagement_items]
+print(eigen(cor(eng_data,use="pairwise.complete.obs"))$values)
+factor_fit <- factanal(na.omit(eng_data), factors=3, rotation="varimax",
+                       scores="regression")
+print(factor_fit$loadings, cutoff=.25)
+```
+
+
