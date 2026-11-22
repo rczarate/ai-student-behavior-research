@@ -1,4 +1,4 @@
-# Data dictionary - synthetic portfolio dataset
+# Data dictionary — synthetic portfolio dataset
 
 This dictionary documents the **variables in this reconstructed portfolio**, not a verified codebook for the original Challenge Success surveys. Original-style item names are retained because they appear in the research scripts. **Exact question wording, anchors, and comparability across original survey waves have not been verified** and should not be inferred from these labels. All observations and values in this repository are synthetic.
 
