@@ -1,20 +1,20 @@
 # AI Use, Academic Integrity, and Student Engagement
 
-A **cleaned, original-style R Markdown demonstration** using 900 fully synthetic
-student records. This retains the core analytical themes of three exploratory
-R notebooks: comparisons across years/sites, linear and logistic regression,
-chi-square tests, and basic `ggplot2` charts.
+## Project Overview
+This repository demonstrates selected data preparation and statistical analysis methods from my research on student academic integrity, engagement, and AI use in high schools.
 
-## What changed
-- Replaced original survey items with fewer, fictional constructs and renamed sites.
-- Omitted the source notebooks, original school names, and confidential data.
+The original research involved multiple schools, survey years, and student-level measures. This public portfolio uses synthetic student responses while retaining representative survey variable names, constructed measures, and analytical approaches from the original research.
 
-## Run
-Open `AI_Student_Behavior_Analysis.Rmd` in RStudio, install `dplyr`,
-`ggplot2`, `rmarkdown` and `knitr` if necessary, and Knit from this folder.
+## Repository Structure
+- `01_Data_Preparation.Rmd` — Data cleaning, recoding, merging school-year datasets, and constructing composite measures.
+- `02_Survey_Comparisons_and_Scales.Rmd` — Comparisons across schools and years, reliability analysis, and correlations.
+- `03_AI_and_Cheating_Regression.Rmd` — Linear regression, logistic regression, sensitivity analyses, and exploratory multilevel modeling.
+- `DATA_DICTIONARY.md` — Survey variable descriptions, coding, and constructed measures.
+- `data/` — Synthetic survey datasets used for the demonstration.
 
-## Important
-This is **not a reproduction of the original research or its results**.
-The synthetic dataset has 900 rows and 12 variables and does not preserve the
-original questionnaire, sample sizes, or models in full. No inference about
-actual students or schools is justified. 
+## Data and Research Transparency
+All student-level responses in this repository are synthetic. The original research included additional schools, survey years, observations, and variables not represented in this demonstration.
+
+Original survey variable names are retained where applicable, but the exact questionnaire wording is not reproduced because permission to redistribute the research instruments has not been established.
+
+The statistical results generated from these synthetic data are illustrative and should not be interpreted as findings from the original research.
