@@ -48,8 +48,7 @@ summary(model_allow)
 ## 2. Binary AI task outcomes: logistic models
 # Logistic regression models examine factors associated with whether students report using AI for specific academic tasks. These models include students' perceptions of acceptable AI use, engagement, academic worry, and other school-related factors. Logistic regression is used because the outcomes are binary (0 or 1). Odds ratios help interpret the associations.
 ```{r}
-# Original exploratory scripts used glm() without family in some places;
-# specify binomial for binary outcomes here.
+# Specify binomial for binary outcomes here.
 model_task1 <- glm(TasksAI_1_bin ~ AllowAI_1_bin + beh_mn + mean_values_wor +
                      mean_values_tchsup + hwkweek1 + school,
                    family=binomial,data=m.df)
