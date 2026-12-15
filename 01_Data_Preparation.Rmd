@@ -3,7 +3,7 @@ title: "01 | Data preparation: school-year survey exports"
 output: html_document
 ---
 
-All data are **synthetic**. This reconstructs the original import, first-two-row removal, response filtering, recoding, and `bind_rows()` workflow. Sites A–C are invented; cohorts are independent, not a panel. Survey questions vary by year: AI questions appear only in the fictional 2023 files.
+All data are **synthetic**. This reconstructs the original import, first-two-row removal, response filtering, recoding, and `bind_rows()` workflow. Sites A–C are invented; cohorts are independent, not a panel. Survey questions vary by year: AI questions appear only in the fictional 2023 files. Original analysis included three schools and survey data from 2013 to 2023. A few years in between were not surveyed.
 
 ```{r}
 library(dplyr)
